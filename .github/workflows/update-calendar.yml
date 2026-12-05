@@ -1,0 +1,55 @@
+
+name: Update ELM Salah Calendar
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: salah-calendar
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate Salah calendar
+        env:
+          LPT_API_KEY: ${{ secrets.LPT_API_KEY }}
+        run: python generate_calendar.py
+
+      - name: Prepare calendar for hosting
+        run: |
+          mkdir -p public
+          cp salah.ics public/salah.ics
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload calendar
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Publish calendar
+        id: deployment
+        uses: actions/deploy-pages@v4
